@@ -5,6 +5,7 @@ import {
   normalizeSpeechText,
   resolveEffectivePlaybackRate,
   resolveTtsMode,
+  splitSpeechText,
 } from './speechLogic';
 
 test('normalizeSpeechText trims and collapses whitespace', () => {
@@ -17,6 +18,27 @@ test('resolveTtsMode distinguishes word, sentence, slow, and explicit mode', () 
   assert.equal(resolveTtsMode('Excuse me, where is the station?', undefined, 1), 'sentence');
   assert.equal(resolveTtsMode('Airport', undefined, 0.55), 'slow');
   assert.equal(resolveTtsMode('Welcome back everyone.', 'scene', 1), 'scene');
+});
+
+test('splitSpeechText preserves every word for short and long lesson-sized texts', () => {
+  const cases = [
+    'hello',
+    'one two three',
+    'one two three four five six seven eight nine ten',
+    Array.from({ length: 50 }, (_, i) => `word${i + 1}`).join(' '),
+    Array.from({ length: 120 }, (_, i) => `word${i + 1}`).join(' '),
+  ];
+  for (const input of cases) {
+    assert.equal(splitSpeechText(input).join(' '), input);
+  }
+});
+
+test('splitSpeechText keeps chunks within provider limit without splitting words', () => {
+  const input = Array.from({ length: 120 }, (_, i) => `word${i + 1}`).join(' ');
+  const chunks = splitSpeechText(input, 60);
+  assert.ok(chunks.length > 1);
+  assert.ok(chunks.every((chunk) => chunk.length <= 60));
+  assert.equal(chunks.join(' '), input);
 });
 
 test('resolveEffectivePlaybackRate keeps 0.85..1.0 at natural 1.0 human cadence', () => {
