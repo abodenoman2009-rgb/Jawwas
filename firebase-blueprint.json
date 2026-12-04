@@ -1,0 +1,201 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Learner account profile, CEFR level, daily XP & minute goals, streak, hearts, daily session state, and summary counters.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "email": { "type": "string", "maxLength": 120 },
+        "nativeLang": { "type": "string", "enum": ["ar"] },
+        "level": { "type": "string", "enum": ["A1", "A2", "B1", "B2", "C1", "C2"] },
+        "dailyGoalXp": { "type": "integer" },
+        "dailyGoalMinutes": { "type": "integer" },
+        "dailySessionDate": { "type": "string", "maxLength": 10 },
+        "dailySessionLevel": { "type": "string", "enum": ["A1", "A2", "B1", "B2", "C1", "C2"] },
+        "dailySessionMinutes": { "type": "integer" },
+        "dailySessionTopicId": { "type": "string", "maxLength": 64 },
+        "dailySessionStep": { "type": "integer" },
+        "dailySessionCompleted": { "type": "boolean" },
+        "lastTopicId": { "type": "string", "maxLength": 64 },
+        "totalXp": { "type": "integer" },
+        "weeklyXp": { "type": "integer" },
+        "streakDays": { "type": "integer" },
+        "lastActive": { "type": "string", "maxLength": 10 },
+        "hearts": { "type": "integer" },
+        "heartsUpdatedAt": { "type": "integer" },
+        "isPremium": { "type": "boolean" },
+        "srsReviewedCount": { "type": "integer" },
+        "perfectLessonsCount": { "type": "integer" },
+        "completedLessonIds": { "type": "array" },
+        "earnedBadges": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "nativeLang",
+        "level",
+        "dailyGoalXp",
+        "totalXp",
+        "weeklyXp",
+        "streakDays",
+        "lastActive",
+        "hearts",
+        "heartsUpdatedAt",
+        "isPremium",
+        "completedLessonIds",
+        "earnedBadges",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LessonProgressRecord": {
+      "title": "LessonProgressRecord",
+      "description": "Per-lesson completion, stage resume point, stars, scores, and attempt history across 600 CEFR lessons.",
+      "type": "object",
+      "properties": {
+        "lessonId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "level": { "type": "string", "enum": ["A1", "A2", "B1", "B2", "C1", "C2"] },
+        "stars": { "type": "integer" },
+        "bestScore": { "type": "integer" },
+        "lastScore": { "type": "integer" },
+        "status": { "type": "string", "enum": ["not_started", "in_progress", "completed", "needs_review"] },
+        "lastStage": { "type": "string", "enum": ["intro", "words", "sentences", "drills", "quiz", "results"] },
+        "lastStepIndex": { "type": "integer" },
+        "attempts": { "type": "integer" },
+        "completedAt": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "lessonId",
+        "userId",
+        "level",
+        "stars",
+        "bestScore",
+        "lastScore",
+        "status",
+        "lastStage",
+        "lastStepIndex",
+        "attempts",
+        "updatedAt"
+      ]
+    },
+    "SavedWord": {
+      "title": "SavedWord",
+      "description": "Learner bookmarked vocabulary word with translation and source lesson metadata.",
+      "type": "object",
+      "properties": {
+        "wordKey": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "word": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "translationAr": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "emoji": { "type": "string", "maxLength": 16 },
+        "level": { "type": "string", "enum": ["A1", "A2", "B1", "B2", "C1", "C2"] },
+        "topicId": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["wordKey", "userId", "word", "translationAr", "createdAt", "updatedAt"]
+    },
+    "WordSrsItem": {
+      "title": "WordSrsItem",
+      "description": "Spaced repetition SM-2 schedule and mastery state for a vocabulary item.",
+      "type": "object",
+      "properties": {
+        "wordId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ease": { "type": "number" },
+        "intervalDays": { "type": "integer" },
+        "repetitions": { "type": "integer" },
+        "nextReview": { "type": "string", "minLength": 10, "maxLength": 10 },
+        "mistakesCount": { "type": "integer" },
+        "correctCount": { "type": "integer" },
+        "lastReviewedAt": { "type": "string", "maxLength": 40 },
+        "masteryLevel": { "type": "string", "enum": ["new", "learning", "reviewing", "mastered"] },
+        "level": { "type": "string", "enum": ["A1", "A2", "B1", "B2", "C1", "C2"] },
+        "topicId": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["wordId", "userId", "ease", "intervalDays", "repetitions", "nextReview", "mistakesCount", "updatedAt"]
+    },
+    "XpEvent": {
+      "title": "XpEvent",
+      "description": "Immutable XP earning ledger entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "amount": { "type": "integer" },
+        "source": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "amount", "source", "createdAt"]
+    },
+    "CustomExercise": {
+      "title": "CustomExercise",
+      "description": "Educator/user authored custom exercise in the Content Studio.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "unitId": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "type": { "type": "string", "enum": ["mcq", "translate", "listen", "speak", "order"] },
+        "prompt": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "word": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "translationAr": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "phonetic": { "type": "string", "maxLength": 80 },
+        "correctAnswer": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "options": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "unitId", "type", "prompt", "word", "translationAr", "correctAnswer", "options", "createdAt"]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public weekly leaderboard standing without PII.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "level": { "type": "string", "enum": ["A1", "A2", "B1", "B2", "C1", "C2"] },
+        "weeklyXp": { "type": "integer" },
+        "streakDays": { "type": "integer" },
+        "isPublic": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "level", "weeklyXp", "streakDays", "isPublic", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private learner profile, goals, daily session state, and streak."
+    },
+    "/users/{userId}/lessonProgress/{lessonId}": {
+      "schema": { "$ref": "#/entities/LessonProgressRecord" },
+      "description": "Per-user permanent progress, stars, scores, and resume stage for all 600 lessons."
+    },
+    "/users/{userId}/savedWords/{wordKey}": {
+      "schema": { "$ref": "#/entities/SavedWord" },
+      "description": "Per-user saved vocabulary bookmarks."
+    },
+    "/users/{userId}/srs/{wordId}": {
+      "schema": { "$ref": "#/entities/WordSrsItem" },
+      "description": "Per-user SM-2 spaced repetition review and mastery states."
+    },
+    "/users/{userId}/xpEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/XpEvent" },
+      "description": "Per-user XP ledger events."
+    },
+    "/users/{userId}/customExercises/{exerciseId}": {
+      "schema": { "$ref": "#/entities/CustomExercise" },
+      "description": "Per-user custom authored exercises."
+    },
+    "/leaderboard/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Public weekly XP leaderboard entries (no PII)."
+    }
+  }
+}

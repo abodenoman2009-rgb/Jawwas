@@ -1,0 +1,6 @@
+{
+  "name": "Catlangu — تعلم الإنجليزية بذكاء",
+  "description": "تطبيق تفاعلي لتعلّم اللغة الإنجليزية للناطقين بالعربية بأسلوب دروس قصيرة، مراجعة متباعدة، تحديات يومية، ولوحة متصدرين.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

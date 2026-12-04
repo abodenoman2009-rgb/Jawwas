@@ -1,0 +1,325 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidLevel(lvl) {
+      return lvl in ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+        'uid', 'displayName', 'nativeLang', 'level', 'dailyGoalXp',
+        'totalXp', 'weeklyXp', 'streakDays', 'lastActive', 'hearts',
+        'heartsUpdatedAt', 'isPremium', 'completedLessonIds', 'earnedBadges',
+        'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'uid', 'displayName', 'email', 'nativeLang', 'level', 'dailyGoalXp',
+        'dailyGoalMinutes', 'dailySessionDate', 'dailySessionLevel',
+        'dailySessionMinutes', 'dailySessionTopicId', 'dailySessionStep',
+        'dailySessionCompleted', 'lastTopicId', 'srsReviewedCount',
+        'perfectLessonsCount', 'totalXp', 'weeklyXp', 'streakDays',
+        'lastActive', 'hearts', 'heartsUpdatedAt', 'isPremium',
+        'completedLessonIds', 'earnedBadges', 'createdAt', 'updatedAt'
+      ])
+      && data.uid is string && data.uid == userId && data.uid == request.auth.uid
+      && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60
+      && (!('email' in data) || (data.email is string && data.email.size() <= 120))
+      && data.nativeLang is string && data.nativeLang == 'ar'
+      && data.level is string && isValidLevel(data.level)
+      && data.dailyGoalXp is int && data.dailyGoalXp >= 10 && data.dailyGoalXp <= 200
+      && (!('dailyGoalMinutes' in data) || (data.dailyGoalMinutes is int && data.dailyGoalMinutes in [5, 10, 15]))
+      && (!('dailySessionDate' in data) || (data.dailySessionDate is string && data.dailySessionDate.size() <= 10))
+      && (!('dailySessionLevel' in data) || (data.dailySessionLevel is string && isValidLevel(data.dailySessionLevel)))
+      && (!('dailySessionMinutes' in data) || (data.dailySessionMinutes is int && data.dailySessionMinutes in [5, 10, 15]))
+      && (!('dailySessionTopicId' in data) || (data.dailySessionTopicId is string && data.dailySessionTopicId.size() <= 64))
+      && (!('dailySessionStep' in data) || (data.dailySessionStep is int && data.dailySessionStep >= 0 && data.dailySessionStep <= 500))
+      && (!('dailySessionCompleted' in data) || data.dailySessionCompleted is bool)
+      && (!('lastTopicId' in data) || (data.lastTopicId is string && data.lastTopicId.size() <= 64))
+      && (!('srsReviewedCount' in data) || (data.srsReviewedCount is int && data.srsReviewedCount >= 0 && data.srsReviewedCount <= 1000000))
+      && (!('perfectLessonsCount' in data) || (data.perfectLessonsCount is int && data.perfectLessonsCount >= 0 && data.perfectLessonsCount <= 100000))
+      && data.totalXp is int && data.totalXp >= 0 && data.totalXp <= 1000000
+      && data.weeklyXp is int && data.weeklyXp >= 0 && data.weeklyXp <= 100000
+      && data.streakDays is int && data.streakDays >= 0 && data.streakDays <= 10000
+      && data.lastActive is string && data.lastActive.size() <= 10
+      && data.hearts is int && data.hearts >= 0 && data.hearts <= 5
+      && data.heartsUpdatedAt is int && data.heartsUpdatedAt >= 0
+      && data.isPremium is bool
+      && data.completedLessonIds is list && data.completedLessonIds.size() <= 100
+      && (data.completedLessonIds.size() == 0 || (data.completedLessonIds[0] is string && data.completedLessonIds[0].size() <= 64))
+      && data.earnedBadges is list && data.earnedBadges.size() <= 30
+      && (data.earnedBadges.size() == 0 || (data.earnedBadges[0] is string && data.earnedBadges[0].size() <= 40))
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidLessonProgress(data, userId, lessonId) {
+      return data.keys().hasAll([
+        'lessonId', 'userId', 'level', 'stars', 'bestScore', 'lastScore',
+        'status', 'lastStage', 'lastStepIndex', 'attempts', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'lessonId', 'userId', 'level', 'stars', 'bestScore', 'lastScore',
+        'status', 'lastStage', 'lastStepIndex', 'attempts', 'completedAt', 'updatedAt'
+      ])
+      && data.lessonId is string && data.lessonId == lessonId && isValidId(data.lessonId) && data.lessonId.size() <= 64
+      && data.userId is string && data.userId == userId && data.userId == request.auth.uid
+      && data.level is string && isValidLevel(data.level)
+      && data.stars is int && data.stars >= 0 && data.stars <= 3
+      && data.bestScore is int && data.bestScore >= 0 && data.bestScore <= 100
+      && data.lastScore is int && data.lastScore >= 0 && data.lastScore <= 100
+      && data.status in ['not_started', 'in_progress', 'completed', 'needs_review']
+      && data.lastStage in ['intro', 'words', 'sentences', 'drills', 'quiz', 'results']
+      && data.lastStepIndex is int && data.lastStepIndex >= 0 && data.lastStepIndex <= 500
+      && data.attempts is int && data.attempts >= 0 && data.attempts <= 10000
+      && (!('completedAt' in data) || (data.completedAt is string && data.completedAt.size() <= 40))
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidSavedWord(data, userId, wordKey) {
+      return data.keys().hasAll([
+        'wordKey', 'userId', 'word', 'translationAr', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'wordKey', 'userId', 'word', 'translationAr', 'emoji', 'level', 'topicId', 'createdAt', 'updatedAt'
+      ])
+      && data.wordKey is string && data.wordKey == wordKey && isValidId(data.wordKey) && data.wordKey.size() <= 64
+      && data.userId is string && data.userId == userId && data.userId == request.auth.uid
+      && data.word is string && data.word.size() >= 1 && data.word.size() <= 80
+      && data.translationAr is string && data.translationAr.size() >= 1 && data.translationAr.size() <= 120
+      && (!('emoji' in data) || (data.emoji is string && data.emoji.size() <= 16))
+      && (!('level' in data) || (data.level is string && isValidLevel(data.level)))
+      && (!('topicId' in data) || (data.topicId is string && data.topicId.size() <= 64))
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidSrsItem(data, userId, wordId) {
+      return data.keys().hasAll([
+        'wordId', 'userId', 'ease', 'intervalDays', 'repetitions',
+        'nextReview', 'mistakesCount', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'wordId', 'userId', 'ease', 'intervalDays', 'repetitions',
+        'nextReview', 'mistakesCount', 'correctCount', 'lastReviewedAt',
+        'masteryLevel', 'level', 'topicId', 'updatedAt'
+      ])
+      && data.wordId is string && data.wordId == wordId && isValidId(data.wordId) && data.wordId.size() <= 64
+      && data.userId is string && data.userId == userId && data.userId == request.auth.uid
+      && (data.ease is float || data.ease is int) && data.ease >= 1.3 && data.ease <= 5.0
+      && data.intervalDays is int && data.intervalDays >= 0 && data.intervalDays <= 3650
+      && data.repetitions is int && data.repetitions >= 0 && data.repetitions <= 1000
+      && data.nextReview is string && data.nextReview.size() == 10
+      && data.mistakesCount is int && data.mistakesCount >= 0 && data.mistakesCount <= 1000
+      && (!('correctCount' in data) || (data.correctCount is int && data.correctCount >= 0 && data.correctCount <= 10000))
+      && (!('lastReviewedAt' in data) || (data.lastReviewedAt is string && data.lastReviewedAt.size() <= 40))
+      && (!('masteryLevel' in data) || data.masteryLevel in ['new', 'learning', 'reviewing', 'mastered'])
+      && (!('level' in data) || (data.level is string && isValidLevel(data.level)))
+      && (!('topicId' in data) || (data.topicId is string && data.topicId.size() <= 64))
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidXpEvent(data, userId) {
+      return data.keys().hasAll(['userId', 'amount', 'source', 'createdAt'])
+      && data.keys().hasOnly(['userId', 'amount', 'source', 'createdAt'])
+      && data.userId is string && data.userId == userId && data.userId == request.auth.uid
+      && data.amount is int && data.amount >= 1 && data.amount <= 500
+      && data.source is string && data.source.size() >= 1 && data.source.size() <= 60
+      && data.createdAt is timestamp;
+    }
+
+    function isValidCustomExercise(data, userId) {
+      return data.keys().hasAll([
+        'userId', 'unitId', 'type', 'prompt', 'word',
+        'translationAr', 'correctAnswer', 'options', 'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'userId', 'unitId', 'type', 'prompt', 'word',
+        'translationAr', 'phonetic', 'correctAnswer', 'options', 'createdAt'
+      ])
+      && data.userId is string && data.userId == userId && data.userId == request.auth.uid
+      && data.unitId is string && data.unitId.size() >= 1 && data.unitId.size() <= 40
+      && data.type in ['mcq', 'translate', 'listen', 'speak', 'order']
+      && data.prompt is string && data.prompt.size() >= 1 && data.prompt.size() <= 200
+      && data.word is string && data.word.size() >= 1 && data.word.size() <= 80
+      && data.translationAr is string && data.translationAr.size() >= 1 && data.translationAr.size() <= 120
+      && (!('phonetic' in data) || (data.phonetic is string && data.phonetic.size() <= 80))
+      && data.correctAnswer is string && data.correctAnswer.size() >= 1 && data.correctAnswer.size() <= 160
+      && data.options is list && data.options.size() <= 8
+      && (data.options.size() == 0 || (data.options[0] is string && data.options[0].size() <= 80))
+      && data.createdAt is timestamp;
+    }
+
+    function isValidLeaderboardEntry(data, userId) {
+      return data.keys().hasAll([
+        'uid', 'displayName', 'level', 'weeklyXp', 'streakDays', 'isPublic', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'uid', 'displayName', 'level', 'weeklyXp', 'streakDays', 'isPublic', 'updatedAt'
+      ])
+      && data.uid is string && data.uid == userId && data.uid == request.auth.uid
+      && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60
+      && data.level is string && isValidLevel(data.level)
+      && data.weeklyXp is int && data.weeklyXp >= 0 && data.weeklyXp <= 100000
+      && data.streakDays is int && data.streakDays >= 0 && data.streakDays <= 10000
+      && data.isPublic is bool && data.isPublic == true
+      && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'email', 'level', 'dailyGoalXp', 'dailyGoalMinutes',
+          'dailySessionDate', 'dailySessionLevel', 'dailySessionMinutes',
+          'dailySessionTopicId', 'dailySessionStep', 'dailySessionCompleted',
+          'lastTopicId', 'srsReviewedCount', 'perfectLessonsCount', 'totalXp',
+          'weeklyXp', 'streakDays', 'lastActive', 'hearts', 'heartsUpdatedAt',
+          'isPremium', 'completedLessonIds', 'earnedBadges', 'updatedAt'
+        ]);
+      allow delete: if false;
+
+      match /lessonProgress/{lessonId} {
+        allow get: if isValidId(userId) && isValidId(lessonId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(lessonId)
+          && isOwner(userId)
+          && isValidLessonProgress(incoming(), userId, lessonId)
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(lessonId)
+          && isOwner(userId)
+          && isValidLessonProgress(incoming(), userId, lessonId)
+          && incoming().lessonId == existing().lessonId
+          && incoming().userId == existing().userId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'level', 'stars', 'bestScore', 'lastScore', 'status',
+            'lastStage', 'lastStepIndex', 'attempts', 'completedAt', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(lessonId) && isOwner(userId);
+      }
+
+      match /savedWords/{wordKey} {
+        allow get: if isValidId(userId) && isValidId(wordKey) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(wordKey)
+          && isOwner(userId)
+          && isValidSavedWord(incoming(), userId, wordKey)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(wordKey)
+          && isOwner(userId)
+          && isValidSavedWord(incoming(), userId, wordKey)
+          && incoming().wordKey == existing().wordKey
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'word', 'translationAr', 'emoji', 'level', 'topicId', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(wordKey) && isOwner(userId);
+      }
+
+      match /srs/{wordId} {
+        allow get: if isValidId(userId) && isValidId(wordId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(wordId)
+          && isOwner(userId)
+          && isValidSrsItem(incoming(), userId, wordId)
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(wordId)
+          && isOwner(userId)
+          && isValidSrsItem(incoming(), userId, wordId)
+          && incoming().wordId == existing().wordId
+          && incoming().userId == existing().userId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'ease', 'intervalDays', 'repetitions', 'nextReview', 'mistakesCount',
+            'correctCount', 'lastReviewedAt', 'masteryLevel', 'level', 'topicId', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(wordId) && isOwner(userId);
+      }
+
+      match /xpEvents/{eventId} {
+        allow get: if isValidId(userId) && isValidId(eventId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(eventId)
+          && isOwner(userId)
+          && isValidXpEvent(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update, delete: if false;
+      }
+
+      match /customExercises/{exerciseId} {
+        allow get: if isValidId(userId) && isValidId(exerciseId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(exerciseId)
+          && isOwner(userId)
+          && isValidCustomExercise(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update: if isValidId(userId) && isValidId(exerciseId) && isOwner(userId)
+          && isValidCustomExercise(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'unitId', 'type', 'prompt', 'word', 'translationAr',
+            'phonetic', 'correctAnswer', 'options'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(exerciseId) && isOwner(userId);
+      }
+    }
+
+    match /leaderboard/{userId} {
+      allow get: if isValidId(userId) && isSignedIn() && resource.data.isPublic == true;
+      allow list: if isSignedIn() && resource.data.isPublic == true;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidLeaderboardEntry(incoming(), userId)
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidLeaderboardEntry(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'level', 'weeklyXp', 'streakDays', 'isPublic', 'updatedAt'
+        ]);
+      allow delete: if isValidId(userId) && isOwner(userId);
+    }
+  }
+}
